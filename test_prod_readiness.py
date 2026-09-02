@@ -54,9 +54,13 @@ warn(os.path.isdir(os.path.join(ROOT, "_variants")), "Variant previews archived 
 
 # Check local file references
 local_refs = re.findall(r'(?:src|href|srcset)=["\']([^"\']+)["\']', html)
-# url() refs inside css/ are relative to the stylesheet directory (skip remote imports)
+# url() refs inside css/ are relative to the stylesheet directory (skip remote
+# imports and anything inside data-URI payloads, e.g. SVG filter references).
+# Match each quote style fully — data-URI SVG payloads contain single quotes.
+css_scan = re.sub(r'url\("data:[^"]*"\)', 'url()', css)
+css_scan = re.sub(r"url\('data:[^']*'\)", 'url()', css_scan)
 local_refs += [os.path.normpath(os.path.join("css", ref))
-               for ref in re.findall(r'url\(["\']?([^"\'\)]+)["\']?\)', css)
+               for ref in re.findall(r'url\(["\']?([^"\'\)]+)["\']?\)', css_scan)
                if not ref.startswith(("http", "data:", "//"))]
 
 for ref in sorted(set(local_refs)):
