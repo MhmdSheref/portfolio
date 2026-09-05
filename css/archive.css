@@ -92,6 +92,10 @@ img, picture {
   z-index: 0;
   pointer-events: none;
   overflow: hidden;
+  contain: strict;
+  isolation: isolate;
+  transform: translateZ(0);
+  will-change: transform;
 }
 
 /* granulating pigment mottle (watercolor background) */
@@ -123,6 +127,7 @@ img, picture {
   filter: blur(75px);
   opacity: 0.45;
   mix-blend-mode: multiply;
+  will-change: transform;
   animation: float-aura 22s ease-in-out infinite alternate;
 }
 
@@ -191,6 +196,7 @@ img, picture {
 .app-container {
   position: relative;
   z-index: 10;
+  isolation: isolate;
 }
 
 .specimen-wrap {
@@ -656,7 +662,7 @@ img, picture {
   position: absolute;
   top: 10px;
   left: 10px;
-  background: rgba(250, 246, 239, 0.94);
+  background: rgba(250, 246, 239, 0.96);
   border: 1px solid var(--border-strong);
   padding: 3px 9px;
   font-family: var(--font-mono);
@@ -665,7 +671,6 @@ img, picture {
   color: var(--accent-terra);
   border-radius: 4px;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
-  backdrop-filter: blur(4px);
   z-index: 2;
   transition: transform 0.35s var(--ease-fluid);
 }
@@ -1046,6 +1051,7 @@ img, picture {
 .reveal {
   opacity: 0;
   transform: translateY(22px);
+  will-change: opacity, transform;
   transition: opacity 0.7s var(--ease-fluid), transform 0.7s var(--ease-fluid);
   transition-delay: var(--d, 0s);
 }
@@ -1053,6 +1059,56 @@ img, picture {
 .reveal.in {
   opacity: 1;
   transform: none;
+  will-change: auto;
+}
+
+/* Offscreen section rendering optimization for low-memory mobile devices */
+#credentials, #experience, #contact {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 650px;
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  /* Mobile background optimization: zero Gaussian blur and no blend-mode readbacks */
+  .aura-orb {
+    filter: none;
+    mix-blend-mode: normal;
+  }
+
+  .aura-1 {
+    background: radial-gradient(circle, rgba(194, 84, 45, 0.28) 0%, rgba(194, 84, 45, 0.14) 35%, rgba(194, 84, 45, 0.04) 58%, transparent 72%);
+    opacity: 1;
+  }
+
+  .aura-2 {
+    background: radial-gradient(circle, rgba(217, 130, 43, 0.24) 0%, rgba(217, 130, 43, 0.12) 35%, rgba(217, 130, 43, 0.03) 58%, transparent 72%);
+    opacity: 1;
+  }
+
+  .aura-3 {
+    background: radial-gradient(circle, rgba(46, 93, 75, 0.16) 0%, rgba(46, 93, 75, 0.08) 35%, rgba(46, 93, 75, 0.02) 58%, transparent 72%);
+    opacity: 1;
+  }
+
+  .specimen-bg-canvas::before {
+    filter: none;
+    opacity: 0.10;
+  }
+
+  .specimen-bg-canvas::after {
+    filter: none;
+    opacity: 0.30;
+  }
+
+  .specimen-topo-svg path[data-dash] {
+    animation: none;
+  }
+
+  /* Responsive reveal tuned for touch momentum scrolling */
+  .reveal {
+    transform: translateY(8px);
+    transition: opacity 0.35s var(--ease-fluid), transform 0.35s var(--ease-fluid);
+  }
 }
 
 /* ── Responsive ── */

@@ -172,7 +172,7 @@
             <!-- 01. OShift -->
             <article class="archive-card reveal" data-category="agentic systems">
               <div class="archive-card-media">
-                <img src="images/oshift.webp" alt="OShift platform interface" loading="lazy">
+                <img src="images/oshift.webp" alt="OShift platform interface" loading="lazy" decoding="async" width="600" height="375">
                 <span class="archive-stamp-tag">01</span>
               </div>
               <div class="archive-card-body">
@@ -189,7 +189,7 @@
             <!-- 02. Notiva -->
             <article class="archive-card reveal" data-category="agentic systems">
               <div class="archive-card-media">
-                <img src="images/notiva.webp" alt="Notiva workspace" loading="lazy">
+                <img src="images/notiva.webp" alt="Notiva workspace" loading="lazy" decoding="async" width="600" height="375">
                 <span class="archive-stamp-tag">02</span>
               </div>
               <div class="archive-card-body">
@@ -206,7 +206,7 @@
             <!-- 03. SupplyChain MDP -->
             <article class="archive-card reveal" data-category="rl agentic">
               <div class="archive-card-media">
-                <img src="images/supply-chain.webp" alt="Supply chain simulation" loading="lazy">
+                <img src="images/supply-chain.webp" alt="Supply chain simulation" loading="lazy" decoding="async" width="600" height="375">
                 <span class="archive-stamp-tag">03</span>
               </div>
               <div class="archive-card-body">
@@ -223,7 +223,7 @@
             <!-- 04. Football Fault Analysis -->
             <article class="archive-card reveal" data-category="rl">
               <div class="archive-card-media">
-                <img src="images/football.webp" alt="Football prediction SHAP attribution" loading="lazy">
+                <img src="images/football.webp" alt="Football prediction SHAP attribution" loading="lazy" decoding="async" width="600" height="375">
                 <span class="archive-stamp-tag">04</span>
               </div>
               <div class="archive-card-body">
@@ -239,7 +239,7 @@
             <!-- 05. SBME-MPR Viewer -->
             <article class="archive-card reveal" data-category="medical">
               <div class="archive-card-media">
-                <img src="images/mpr-viewer.webp" alt="SBME-MPR multi planar views" loading="lazy">
+                <img src="images/mpr-viewer.webp" alt="SBME-MPR multi planar views" loading="lazy" decoding="async" width="600" height="375">
                 <span class="archive-stamp-tag">05</span>
               </div>
               <div class="archive-card-body">
@@ -255,7 +255,7 @@
             <!-- 06. Stem Cells -->
             <article class="archive-card reveal" data-category="rl medical">
               <div class="archive-card-media">
-                <img src="images/stem-cells.webp" alt="Stem cell differentiation PINNs modeling" loading="lazy">
+                <img src="images/stem-cells.webp" alt="Stem cell differentiation PINNs modeling" loading="lazy" decoding="async" width="600" height="375">
                 <span class="archive-stamp-tag">06</span>
               </div>
               <div class="archive-card-body">
@@ -271,7 +271,7 @@
             <!-- 07. ECG Filtering -->
             <article class="archive-card reveal" data-category="medical">
               <div class="archive-card-media">
-                <img src="images/ecg.webp" alt="ECG filtering traces" loading="lazy">
+                <img src="images/ecg.webp" alt="ECG filtering traces" loading="lazy" decoding="async" width="600" height="375">
                 <span class="archive-stamp-tag">07</span>
               </div>
               <div class="archive-card-body">
@@ -287,7 +287,7 @@
             <!-- 08. MEDSEG -->
             <article class="archive-card reveal" data-category="medical">
               <div class="archive-card-media">
-                <img src="images/medseg.webp" alt="Medical segmentation masks" loading="lazy">
+                <img src="images/medseg.webp" alt="Medical segmentation masks" loading="lazy" decoding="async" width="600" height="375">
                 <span class="archive-stamp-tag">08</span>
               </div>
               <div class="archive-card-body">
@@ -303,7 +303,7 @@
             <!-- 09. Blog & Mind-Map -->
             <article class="archive-card reveal" data-category="systems">
               <div class="archive-card-media">
-                <img src="images/blog-mindmap.webp" alt="Force graph blog notes" loading="lazy">
+                <img src="images/blog-mindmap.webp" alt="Force graph blog notes" loading="lazy" decoding="async" width="600" height="375">
                 <span class="archive-stamp-tag">09</span>
               </div>
               <div class="archive-card-body">
@@ -506,34 +506,55 @@
       if (reduced) {
         revealEls.forEach(el => el.classList.add('in'));
       } else {
+        const isMobile = window.innerWidth <= 768;
         let i = 0;
         const obs = new IntersectionObserver((entries) => {
           entries.forEach(entry => {
             if (entry.isIntersecting) {
-              entry.target.style.setProperty('--d', ((i++ % 3) * 0.08) + 's');
+              const delay = isMobile ? 0 : ((i++ % 3) * 0.08);
+              entry.target.style.setProperty('--d', delay + 's');
               entry.target.classList.add('in');
               obs.unobserve(entry.target);
             }
           });
-        }, { threshold: 0.1 });
+        }, { threshold: isMobile ? 0.02 : 0.08, rootMargin: '0px 0px -20px 0px' });
         revealEls.forEach(el => obs.observe(el));
       }
 
       // SCALE ruler: ticks march and the marker tracks scroll progress
+      // Viewport-gated: pauses RAF & repaints when the hero is off-screen
       const ruler = document.getElementById('scaleRuler');
       const readout = document.getElementById('scaleReadout');
+      const heroEl = document.getElementById('hero');
       if (ruler && !reduced) {
         let raf = false;
+        let rulerVisible = true;
         const updateRuler = () => {
           raf = false;
+          if (!rulerVisible) return;
           const max = document.documentElement.scrollHeight - window.innerHeight;
           const p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
           ruler.style.setProperty('--p', p.toFixed(4));
           ruler.style.setProperty('--scroll', Math.round(-window.scrollY * 0.35) + 'px');
           if (readout) readout.textContent = Math.round(p * 100) + '%';
         };
+
+        if ('IntersectionObserver' in window && heroEl) {
+          const heroObs = new IntersectionObserver((entries) => {
+            rulerVisible = entries[0].isIntersecting;
+            if (rulerVisible && !raf) {
+              requestAnimationFrame(updateRuler);
+              raf = true;
+            }
+          }, { rootMargin: '100px 0px' });
+          heroObs.observe(heroEl);
+        }
+
         window.addEventListener('scroll', () => {
-          if (!raf) { requestAnimationFrame(updateRuler); raf = true; }
+          if (rulerVisible && !raf) {
+            requestAnimationFrame(updateRuler);
+            raf = true;
+          }
         }, { passive: true });
         updateRuler();
       }
